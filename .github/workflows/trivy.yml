@@ -1,0 +1,61 @@
+name: Trivy Security Scan
+
+on:
+  push:
+    branches:
+      - curiosity/trivy
+
+permissions:
+  contents: read
+
+jobs:
+  security-scan:
+    name: Scan ${{ matrix.image }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        image:
+          - baseline
+          - remediated
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Restore baseline dependencies
+        if: matrix.image == 'baseline'
+        run: |
+          git show cabc7e60d9a21d79d74eae8971b5d03327f3d031:package-lock.json > package-lock.json
+
+      - name: Build baseline image
+        if: matrix.image == 'baseline'
+        run: |
+          docker build \
+            -f Dockerfile.baseline \
+            -t jwt-pizza-service:baseline .
+
+      - name: Build remediated image
+        if: matrix.image == 'remediated'
+        run: |
+          docker build \
+            -t jwt-pizza-service:remediated .
+
+      - name: Run Trivy security gate
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.76.2 image \
+            --scanners vuln \
+            --severity HIGH,CRITICAL \
+            --exit-code 1 \
+            jwt-pizza-service:${{ matrix.image }}
+
+      - name: Simulate deployment
+        run: |
+          echo "Security gate passed."
+          echo "Image is eligible for deployment."
+          echo "No actual deployment was performed."
