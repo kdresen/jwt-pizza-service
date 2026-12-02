@@ -7,6 +7,7 @@ const { asyncHandler, StatusCodeError } = require("../endpointHelper.js");
 const logger = require("../logger.js");
 
 const orderRouter = express.Router();
+let enableChaos = false;
 
 orderRouter.docs = [
   {
@@ -110,11 +111,37 @@ orderRouter.get(
   }),
 );
 
+// Toggle chaos testing
+orderRouter.put(
+  "/chaos/:state",
+  authRouter.authenticateToken,
+  asyncHandler(async (req, res) => {
+    if (!req.user.isRole(Role.Admin)) {
+      throw new StatusCodeError("Unauthorized", 403);
+    }
+
+    if (!["true", "false"].includes(req.params.state)) {
+      throw new StatusCodeError("Invalid chaos state", 400);
+    }
+
+    enableChaos = req.params.state === "true";
+
+    res.json({ chaos: enableChaos });
+  }),
+);
+
+// createOrder
+
 // createOrder
 orderRouter.post(
   "/",
   authRouter.authenticateToken,
   asyncHandler(async (req, res) => {
+    // Inject random failures when chaos testing is enabled.
+    if (enableChaos && Math.random() < 0.5) {
+      throw new StatusCodeError("Chaos monkey", 500);
+    }
+
     const orderReq = req.body;
     const order = await DB.addDinerOrder(req.user, orderReq);
 
