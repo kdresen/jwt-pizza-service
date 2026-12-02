@@ -6,6 +6,7 @@ const {
 } = require("@opentelemetry/sdk-metrics");
 
 const { resourceFromAttributes } = require("@opentelemetry/resources");
+const { randomUUID } = require("node:crypto");
 
 const {
   OTLPMetricExporter,
@@ -22,33 +23,32 @@ const httpMetrics = {
 function requestTracker(req, res, next) {
   const start = process.hrtime.bigint();
 
+  const endpoint = req.originalUrl.split("?")[0].replace(/\/+$/, "") || "/";
+
   res.on("finish", () => {
     const durationMs = Number(process.hrtime.bigint() - start) / 1e6;
+
+    const status = res.statusCode;
+    const method = req.method;
+
     if (instruments) {
       const attributes = {
-        method: req.method,
-        status_code: String(res.statusCode),
-        endpoint: req.route?.path
-          ? `${req.baseUrl}${req.route.path}`
-          : req.originalUrl.split("?")[0],
+        method,
+        status_code: String(status),
+        endpoint,
       };
 
       instruments.httpRequests.add(1, attributes);
       instruments.httpLatency.record(durationMs, attributes);
     }
+
     httpMetrics.requestCount++;
     httpMetrics.totalLatency += durationMs;
 
-    const status = res.statusCode;
     httpMetrics.statusCodes[status] =
       (httpMetrics.statusCodes[status] || 0) + 1;
 
-    const method = req.method;
     httpMetrics.methods[method] = (httpMetrics.methods[method] || 0) + 1;
-
-    const endpoint = req.route?.path
-      ? `${req.baseUrl}${req.route.path}`
-      : req.path;
 
     httpMetrics.endpoints[endpoint] =
       (httpMetrics.endpoints[endpoint] || 0) + 1;
@@ -126,6 +126,9 @@ function pizzaPurchase(success, latency, price, quantity) {
 let instruments = null;
 
 function startMetricsExporter() {
+  if (instruments) {
+    return;
+  }
   if (
     !config.metrics?.endpointUrl ||
     !config.metrics?.apiKey ||
@@ -154,14 +157,18 @@ function startMetricsExporter() {
     exportIntervalMillis: 15000,
   });
 
+  const serviceName = config.metrics.source || "jwt-pizza-service-dev";
+
   const provider = new MeterProvider({
     resource: resourceFromAttributes({
-      "service.name": "jwt-pizza-service",
+      "service.name": serviceName,
+      "service.instance.id": randomUUID(),
     }),
     readers: [reader],
   });
 
   const meter = provider.getMeter("jwt-pizza-service");
+
   instruments = {
     httpRequests: meter.createCounter("http_requests_total", {
       description: "Total HTTP requests",
