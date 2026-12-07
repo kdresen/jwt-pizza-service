@@ -33,7 +33,7 @@ franchiseRouter.docs = [
     method: 'DELETE',
     path: '/api/franchise/:franchiseId',
     requiresAuth: true,
-    description: `Delete a franchise`,
+    description: 'Delete a franchise as an administrator',
     example: `curl -X DELETE localhost:3000/api/franchise/1 -H 'Authorization: Bearer tttttt'`,
     response: { message: 'franchise deleted' },
   },
@@ -96,7 +96,12 @@ franchiseRouter.post(
 // deleteFranchise
 franchiseRouter.delete(
   '/:franchiseId',
+  authRouter.authenticateToken,
   asyncHandler(async (req, res) => {
+    if (!req.user.isRole(Role.Admin)) {
+      throw new StatusCodeError('unable to delete a franchise', 403);
+    }
+
     const franchiseId = Number(req.params.franchiseId);
     await DB.deleteFranchise(franchiseId);
     res.json({ message: 'franchise deleted' });

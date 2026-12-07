@@ -126,7 +126,30 @@ test("rejects franchise creation for a non-admin", async () => {
   expect(mockDB.createFranchise).not.toHaveBeenCalled();
 });
 
-test("deletes a franchise", async () => {
+test("rejects unauthenticated franchise deletion", async () => {
+  mockAuthenticateToken.mockImplementationOnce((req, res) =>
+    res.status(401).json({ message: "unauthorized" }),
+  );
+
+  const response = await request(app).delete("/franchise/5");
+
+  expect(response.status).toBe(401);
+  expect(response.body).toEqual({ message: "unauthorized" });
+  expect(mockDB.deleteFranchise).not.toHaveBeenCalled();
+});
+
+test("rejects franchise deletion by a non-admin", async () => {
+  const response = await request(app).delete("/franchise/5");
+
+  expect(response.status).toBe(403);
+  expect(response.body).toEqual({ message: "unable to delete a franchise" });
+  expect(mockDB.deleteFranchise).not.toHaveBeenCalled();
+});
+
+test("allows an admin to delete a franchise", async () => {
+  mockCurrentUser.isRole.mockImplementation((role) => role === "admin");
+  mockDB.deleteFranchise.mockResolvedValue();
+
   const response = await request(app).delete("/franchise/5");
 
   expect(response.status).toBe(200);
