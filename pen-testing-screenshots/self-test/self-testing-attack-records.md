@@ -73,7 +73,8 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 
 ![Access control blocks anonymous user list](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/access-control.png)
 
-# Attack 1: Unauthenticated Access
+## Kallai Dresen Self Pentest
+### Attack 1: Unauthenticated Access
 
 | Item           | Result                                                                                                                                                                                                                                                                                     |
 | -------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
@@ -85,11 +86,11 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 | Images         | [Burp Suite request and response](attack-01-unauthenticated-access.png)                                                                                                                                                                                                                    |
 | Corrections    | None required for this test. The application correctly rejected the unauthenticated request.                                                                                                                                                                                               |
 
-## Evidence
+### Evidence
 
 ![Burp Suite Repeater showing the unauthenticated request and HTTP 401 response](attack-01-unauthenticated-access.png)
 
-# Attack 2: JWT Token Tampering
+### Attack 2: JWT Token Tampering
 
 | **Item**       | **Result**                                                                                                                                                                                                                                                                                                                                                                                                                        |
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -101,7 +102,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 | Images         | ![JWT Token Tampering](attack-02-modified-token.png)                                                                                                                                                                                                                                                                                                                                                                              |
 | Corrections    | None required for the tested behavior. The application's existing session and JWT validation mechanisms successfully rejected the modified token.                                                                                                                                                                                                                                                                                 |
 
-# Attack 3: Horizontal Privilege Escalation
+### Attack 3: Horizontal Privilege Escalation
 
 | **Item**       | **Result**                                                                                                                                                                                                                                                                                                                                                                                                |
 | :------------- | :-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -113,7 +114,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 | Images         | [Horizontal Privilege Escalation](horizontalPrivilegeEscalation.png)<br>Successfully modified another user's name using a different user's authentication token and the target user's password.                                                                                                                                                                                                           |
 | Corrections    | The repository enforces that non-admin users can update only their own account; knowing another user's password does not replace this authorization check. Added a regression test for cross-account updates and retained the administrator update path. Deploy the fix before considering the production finding resolved. |
 
-# Attack 4: Unauthenticated Franchise Deletion
+### Attack 4: Unauthenticated Franchise Deletion
 
 | **Item**       | **Result**                                                                                                                                                                                                                                                                                                             |
 | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -125,7 +126,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 | Images         | [Broken Access Control](attack-04-unauthorized-franchise-deletion.png)<br>Successfully deleted the franchise without an authorization header                                                                                                                                                                           |
 | Corrections    | Added authentication and restricted franchise deletion to system administrators. Added tests confirming unauthenticated and non-admin requests are rejected without deleting a franchise. Deploy the fix before considering the production finding resolved. |
 
-# Attack 5: Vertical Privilege Escalation
+### Attack 5: Vertical Privilege Escalation
 
 | **Item**       | **Result**                                                                                                                                                                                                                                                       |
 | :------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
