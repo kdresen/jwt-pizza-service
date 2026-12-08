@@ -71,7 +71,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 - **Description:** I tried to pull the full user list from `GET /api/user` without sending any auth token, hoping anyone could grab everyone's accounts. The server returned a 401, so this one didn't work. The endpoint actually requires auth and an admin role, so access control works great here.
 - **Corrections:** Nothing to fix, this one worked the way it should. Just keep requiring auth and admin role on the user list and other admin-only endpoints.
 
-![Access control blocks anonymous user list]([images/access-control.png](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/access-control.png))
+![Access control blocks anonymous user list](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/access-control.png)
 
 # Attack 1: Unauthenticated Access
 
