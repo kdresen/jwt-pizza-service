@@ -146,4 +146,64 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 
 ## Kallai Dresen attack's Isaac Smith's site
 
+### Attack 1: Horizontal Privilege Escalation
+
+| Item           | Result |
+| -------------- | ------ |
+| Date           | December 7, 2026, 9:41 PM MST |
+| Target         | https://pizza-service.isaacws.online |
+| Classification | OWASP Broken Access Control (A01) — Horizontal Privilege Escalation |
+| Severity       | 0 — Unsuccessful |
+| Description    | Using a logged-in test user's token, I attempted to change another test user's name. My first request mistakenly used the ID associated with the token, so it targeted the same account and was not a valid horizontal privilege-escalation test. On the correctly targeted cross-account attempt, the API returned HTTP 403 Forbidden with `{"message":"unauthorized"}`. No unauthorized account modification was confirmed. The test accounts and tokens were removed after testing. |
+| Images         | [Correctly targeted 403 response](peer-attack-01-horizontal-privilege-escalation-403.png) |
+| Corrections    | None required based on this test. The API denied the correctly targeted cross-account change. |
+
+### Attack 2: Non-Admin Franchise Deletion
+
+| Item           | Result |
+| -------------- | ------ |
+| Date           | December 7, 2026, 8:45 PM MST |
+| Target         | https://pizza-service.isaacws.online |
+| Classification | OWASP Broken Access Control (A01); Security Misconfiguration (A05) |
+| Severity       | 1 — Low |
+| Description    | Using a regular test user's bearer token, I attempted `DELETE /api/franchise/2`. The API returned HTTP 403 Forbidden with `unable to delete a franchise`; no successful deletion was observed. The response also exposed a server stack trace and internal file paths. This was an authenticated non-admin request, not an unauthenticated deletion attempt. The screenshot targets franchise ID 2; confirm it was in scope, since the disposable franchise creation response identified ID 3. |
+| Images         | [Redacted request and response](peer-attack-02-franchise-deletion-denied.png) |
+| Corrections    | The authorization check blocked the deletion. Production error responses should omit stack traces and internal paths, while retaining details in server-side logs. |
+
+### Attack 3: Vertical Privilege Escalation
+
+| Item           | Result |
+| -------------- | ------ |
+| Date           | December 7, 2026, 8:49 PM MST |
+| Target         | https://pizza-service.isaacws.online |
+| Classification | OWASP Broken Access Control (A01) — Vertical Privilege Escalation |
+| Severity       | 0 — Unsuccessful |
+| Description    | Using a regular diner test account's token, I requested `GET /api/user?page=1&limit=5&name=*`, an administrator-only user-list endpoint. The API returned HTTP 403 Forbidden with `{"message":"unauthorized"}` and did not return user records. |
+| Images         | [Redacted request and response](peer-attack-03-admin-user-list-denied.png) |
+| Corrections    | None required based on this test. The application denied the regular user's request. |
+
+### Attack 4: Unauthenticated Profile Access
+
+| Item           | Result |
+| -------------- | ------ |
+| Date           | December 7, 2026, 9:19 PM MST |
+| Target         | https://pizza-service.isaacws.online |
+| Classification | OWASP Broken Access Control (A01) |
+| Severity       | 0 — Unsuccessful |
+| Description    | I sent `GET /api/user/me` without an Authorization header to check whether protected profile information was accessible without authentication. The API returned HTTP 401 Unauthorized with `{"message":"unauthorized"}` and did not return profile information. |
+| Images         | [Burp request and response](peer-attack-04-unauthenticated-profile-denied.png) |
+| Corrections    | None required based on this test. The unauthenticated request was rejected. |
+
+### Attack 5: JWT Token Tampering
+
+| Item           | Result |
+| -------------- | ------ |
+| Date           | December 7, 2026, 9:20 PM MST |
+| Target         | https://pizza-service.isaacws.online |
+| Classification | OWASP Authentication Failures (A07) — JWT Token Tampering |
+| Severity       | 0 — Unsuccessful |
+| Description    | I sent `GET /api/user/me` with a deliberately modified JWT. The API returned HTTP 401 Unauthorized with `{"message":"unauthorized"}` and did not return protected profile information. |
+| Images         | [Redacted request and response](peer-attack-05-tampered-jwt-denied.png) |
+| Corrections    | None required based on this test. The application rejected the modified token. |
+
 # Learning Summary
