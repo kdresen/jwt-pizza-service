@@ -137,3 +137,13 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 | Description    | Using a valid JWT belonging to a regular diner, I sent a GET request to `/api/user`, an administrator-only endpoint. The service returned HTTP 403 Forbidden with the response `{"message":"unauthorized"}`. No user list or protected information was returned. |
 | Images         | [Vertical Privilege Escalation](verticalPrivilegeEscalation.png)                                                                                                                                                                                                 |
 | Corrections    | None required for this test. The application correctly rejected the regular diner account's request to access the administrator-only endpoint.                                                                                                                   |
+
+
+# Peer Attacks
+
+## Isaac Smith attack's Kallai Dresen's site
+
+
+## Kallai Dresen attack's Isaac Smith's site
+
+# Learning Summary
