@@ -207,3 +207,11 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 | Corrections    | None required based on this test. The application rejected the modified token. |
 
 # Learning Summary
+
+These tests taught me to verify both the request and its real effect. In my first horizontal-access attempt, I accidentally used the ID associated with my own token, so the `200` response did not demonstrate access to another account. Once I targeted a different test account, Isaac's API returned `403`; checking the target ID and confirming whether data actually changed are essential parts of a reliable test.
+
+I also learned to distinguish authentication from authorization. My tests found that missing or modified tokens were rejected, and regular users could not access administrator-only endpoints on Isaac's site. In my own application, however, I found cross-account updates and unauthenticated franchise deletion, which showed why authorization must be enforced on the server for each account and destructive action—not just at the interface. I added ownership/admin checks and regression tests.
+
+The other findings showed that security includes more than login and permissions: rate limiting helps resist password guessing; query parameters need safe validation and database handling; production errors should not reveal stack traces; API documentation should not expose deployment details; and credentialed CORS should allow only trusted origins.
+
+Finally, I learned to keep tests bounded and evidence accurate: use disposable accounts and records, record the exact endpoint, identity, status, and resulting state, clean up test data and credentials, and redact tokens and passwords from reports.
