@@ -152,7 +152,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 - **Description:** I sent the `PUT /api/auth` login request for the seed admin account `a@jwt.com` and tried the default password `admin`. It came back with a 200 and a valid admin token, so the default admin credentials still work on his site and nothing stopped the guess.
 - **Corrections:** Add rate limiting so an attacker can't get unlimited guesses, and force users to use stronger passwords than the seed defaults. 
 
-![Brute force on Kallai's site](images/peer-bruteforce.png)
+![Brute force on Kallai's site](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/peer-bruteforce.png)
 
 `a@jwt.com` / `admin` returns a 200 with an admin token.
 
@@ -165,7 +165,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 - **Description:** I sent `GET /api/franchise?page=0&limit=abc` through Burp Repeater to see if the `limit` query parameter gets added straight into the SQL. Unlike my site, this one didn't work, Kallai actually patched it. Instead of a 500 SQL error, the server returned a clean 400 with `Invalid pagination parameters` and no stack trace, so he's validating the pagination input before it hits the query.
 - **Corrections:** Nothing to fix here, he already handled it. He validates the `limit`/`page` params and rejects bad input with a 400 instead of letting it reach the SQL, which is exactly the right move.
 
-![SQL injection blocked on Kallai's site](images/peer-sqli.png)
+![SQL injection blocked on Kallai's site](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/peer-sqli.png)
 
 `limit=abc` returns a 400 `Invalid pagination parameters`, no SQL error or stack trace.
 
@@ -178,7 +178,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 - **Description:** I hit `GET /api/docs` without logging in and it dumped the whole API back with a 200, every endpoint, method, and example, same as mine. The `config` block is still in there exposing internal stuff like the database host and factory URL to anyone who asks.
 - **Corrections:** Take the `config` block (db host and factory URL) out of the `/api/docs` response, and either lock the docs behind admin auth or turn it off in production.
 
-![/api/docs disclosure on Kallai's site](images/peer-docs.png)
+![/api/docs disclosure on Kallai's site](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/peer-docs.png)
 
 `GET /api/docs` returns 200 with the full API and the config block, no auth needed.
 
@@ -191,7 +191,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 - **Description:** I sent `GET /api/order/menu` with `Origin: https://evil.com` and the server reflected it right back as `Access-Control-Allow-Origin: https://evil.com` with `Access-Control-Allow-Credentials: true`. Same as mine, his site trusts whatever origin you send it, so any other site a logged-in user visits could call his API as them and read the responses back.
 - **Corrections:** Don't reflect whatever origin comes in. Keep a list of trusted origins and only allow those, or drop `Access-Control-Allow-Credentials` if a wildcard is actually needed.
 
-![CORS test on Kallai's site](images/peer-cors.png)
+![CORS test on Kallai's site](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/peer-cors.png)
 
 `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Origin` with credentials allowed.
 
@@ -204,7 +204,7 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 - **Description:** I tried to pull the full user list from `GET /api/user` with no auth token to see if anyone can grab everyone's accounts. It returned a 401 unauthorized, so this one didn't work. His endpoint requires auth and an admin role just like mine, so access control is solid here.
 - **Corrections:** Nothing to fix, this one worked the way it should. Keep requiring auth and admin role on the user list and other admin-only endpoints.
 
-![Access control test on Kallai's site](images/peer-access-control.png)
+![Access control test on Kallai's site](https://github.com/isaacsmith3/jwt-pizza/blob/main/penetrationTests/images/peer-access-control.png)
 
 `GET /api/user` with no token returns 401 unauthorized.
 
@@ -271,6 +271,16 @@ Sending `Origin: https://evil.com` is reflected back in `Access-Control-Allow-Or
 | Corrections    | None required based on this test. The application rejected the modified token. |
 
 # Learning Summary
+
+## Isaac
+The biggest takeaway for me was how many different points of attack there exist in just building any normal application. It makes me understand and probably get a taste of just how much security affects all types of applications. I imagine that the complexity and need for more complicated security systems only scale as the application itself gets larger and more complicated. I think the most fascinating one for me was SQL injection, just because I think the idea of being able to execute arbitrary commands on a database seems really dangerous and also very, very powerful. You definitely want to watch out for that one in any part of an application.
+
+On my side, all of my attacks except the fifth one were successful. On Kallai's side, it was all the same, except on the second attack, it did not work for him. He had patched the SQL injection attack on the site before, so my repetition of the attack via Burp Suite did not work. I was also fascinated with the different attack methods that my peer chose. He chose JWT tampering, franchise deletion, PowerShell, and test accounts. He was really drilling into authentication and authorization for checking, basically making sure all endpoints work for the people who are allowed to use them.
+
+On top of that, I learned a different method for manually and repeatedly being able to test different endpoints. It was very nice to use the Burp Suite application to run various attacks and tests, and then be able to repeat those on a different website and see the results. My favorite part was taking a look at the payload and the response over and over again to see what had happened every time I launched an attack.
+
+Going forward, I would definitely take a look at each attack that he made and then apply the proper patch in my application. Overall, it was a great learning exercise, and I found it really fascinating.
+## Kallai
 
 These tests taught me to verify both the request and its real effect. In my first horizontal-access attempt, I accidentally used the ID associated with my own token, so the `200` response did not demonstrate access to another account. Once I targeted a different test account, Isaac's API returned `403`; checking the target ID and confirming whether data actually changed are essential parts of a reliable test.
 
